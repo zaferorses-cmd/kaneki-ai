@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080208">
+<title>KANEKI AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#080308;color:#f8edf1;font-family:Rajdhani,sans-serif;height:100dvh;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#3b0718,#16040c 48%,#080308 82%);z-index:-2}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#ff123f08 4px);z-index:5}
+header{height:58px;padding:0 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ff174b44;background:#080308c9}
+.logo{font:700 14px Orbitron;letter-spacing:4px}.logo span{color:#ff174b}.status{font:10px Orbitron;letter-spacing:2px;color:#ff829c}
+main{height:calc(100dvh - 58px);display:flex;flex-direction:column;position:relative}
+.hero{height:43%;min-height:220px;position:relative;display:grid;place-items:center;overflow:hidden}
+.hero:before,.hero:after{content:"";position:absolute;width:min(78vw,310px);aspect-ratio:1;border:1px solid #ff174b55;border-radius:50%;animation:spin 30s linear infinite}
+.hero:after{width:min(92vw,360px);border-style:dashed;animation-direction:reverse}
+.portrait{position:absolute;height:100%;width:min(100%,410px);object-fit:cover;object-position:center 25%;opacity:.82;mask-image:linear-gradient(#000 65%,transparent)}
+.hero-label{position:absolute;top:15px;left:16px;z-index:2;font:10px Orbitron;letter-spacing:3px;color:#ff8ca4}
+.hero-label b{display:block;color:white;font-size:20px;margin-top:6px}
+.eye{position:absolute;top:39%;left:56%;width:30px;height:13px;border-radius:50%;background:#ff174b;filter:blur(8px);animation:pulse 2s infinite}
+.wave{display:flex;gap:4px;height:25px;align-items:center;justify-content:center}.wave i{height:5px;width:3px;background:#ff174b;border-radius:5px;box-shadow:0 0 8px #ff174b}.busy .wave i{animation:wave .5s infinite alternate}.wave i:nth-child(2n){animation-delay:.15s}
+.chat{flex:1;overflow:auto;padding:12px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:10px 13px;border:1px solid #ff174b40;background:#160711d9;font-size:17px;line-height:1.35;white-space:pre-wrap}
+.msg.user{align-self:flex-end;border-color:#a9002d;background:#300817}.msg.ai{align-self:flex-start}
+.composer{padding:10px 13px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#080308,#080308e8)}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;background:#160711;border:1px solid #ff174b66;color:white;padding:13px;border-radius:3px;font:16px Rajdhani;outline:none}
+button{border:1px solid #ff174b;background:#37091a;color:white;padding:0 17px;font-size:17px}
+button:disabled{opacity:.5}.hint{text-align:center;color:#8f6875;font-size:10px;letter-spacing:1px;margin-top:8px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.35}}@keyframes wave{to{height:22px}}
+</style>
+</head>
+<body>
+<header><div class="logo">KANEKI <span>AI</span></div><div class="status" id="status">BAĞLANTI BEKLENİYOR</div></header>
+<main>
+ <section class="hero" id="hero">
+  <div class="hero-label">GHOUL PROTOKOLÜ<b>KEN KANEKI</b></div>
+  <img class="portrait" src="https://imgix.ranker.com/user_node_img/50082/1001621030/original/beautiful-things-more-entwined-with-death-photo-u1?auto=format&dpr=2&fit=crop&fm=pjpg&q=60&w=650" alt="Karanlık kırmızı Tokyo atmosferi">
+  <div class="eye"></div>
+ </section>
+ <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <section class="chat" id="chat" aria-live="polite">
+  <div class="msg ai">Ben KANEKI AI. Gerçek yapay zekâ bağlantım etkin olduğunda sorularını yanıtlayabilirim. Bana bir şey sor.</div>
+ </section>
+ <section class="composer">
+  <div class="row"><input id="input" placeholder="Kaneki'ye bir şey sor..." autocomplete="off"><button id="send">➤</button><button id="voice" title="Yanıtı seslendir">♫</button></div>
+  <div class="hint">YANITLAR GERÇEK YAPAY ZEKÂ SERVİSİNDEN GELİR · GÜVENLİ SUNUCU BAĞLANTISI</div>
+ </section>
+</main>
+<script>
+const input=document.getElementById('input'),chat=document.getElementById('chat'),send=document.getElementById('send'),statusEl=document.getElementById('status'),hero=document.getElementById('hero');
+let history=[];
+function add(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'user':'ai');d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+async function ask(){
+ const text=input.value.trim();if(!text||send.disabled)return;
+ input.value='';history.push({role:'user',content:text});add('user',text);
+ send.disabled=true;statusEl.textContent='KANEKI DÜŞÜNÜYOR';hero.classList.add('busy');
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'Bağlantı hatası');
+  history.push({role:'assistant',content:data.answer});if(history.length>20)history=history.slice(-20);
+  add('ai',data.answer);statusEl.textContent='BAĞLANTI AKTİF';
+ }catch(e){history.pop();add('ai','Bağlantı kurulamadı: '+e.message);statusEl.textContent='BAĞLANTI HATASI'}
+ finally{send.disabled=false;hero.classList.remove('busy');input.focus()}
+}
+send.addEventListener('click',ask);input.addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+document.getElementById('voice').addEventListener('click',()=>{
+ const last=[...chat.querySelectorAll('.msg.ai')].at(-1)?.textContent;
+ if(!last||!('speechSynthesis'in window))return;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last);u.lang='tr-TR';u.rate=.9;u.pitch=.78;speechSynthesis.speak(u);
+});
+</script>
+</body></html>
